@@ -24,7 +24,7 @@ export class Together {
     this.ui = ui; this.sound = sound; this.there = !!ADDRESS; this.near = new Map(); this.online = 0; this.code = ''; this.list = []; this.all = []; this.wait = 0; this.tries = 0; this.buf = new DataView(new ArrayBuffer(SIZE)); this.with = ASK.get('with') || ''; this.safe = this.it = this.plays = false; this.calm = undefined; this.round = null;
     const s = ui.saved; if (!(Number.isInteger(s.name) && s.name >= 0) && !tidy(s.name)) s.name = anyName(); s.coat ??= Math.floor(Math.random() * COATS.length);
     // the same secret for as long as this tab is open, so that an invitation still works after a reload
-    try { this.key = sessionStorage.getItem('london-bike-rider'); } catch {} if (!this.key) { this.key = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''); try { sessionStorage.setItem('london-bike-rider', this.key); } catch {} }
+    try { this.key = sessionStorage.getItem('grand-theft-velo-rider'); } catch {} if (!this.key) { this.key = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''); try { sessionStorage.setItem('grand-theft-velo-rider', this.key); } catch {} }
     this.voice = new Voice(s, b => { if (this.ws?.readyState === 1 && this.code && this.ws.bufferedAmount < 8192) this.ws.send(b); }, () => this.on && !this.elsewhere);
     addEventListener('visibilitychange', () => { if (document.hidden) this.talk(false); else if (this.asleep) { this.asleep = false; this.open(); } });
     this.first = new Promise(r => this.met = r); if (this.on) this.open(); else this.met(null);

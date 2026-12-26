@@ -1,4 +1,4 @@
-# The whole game in one small service: the built site and the shared London (world/).
+# The whole game in one small service. Everybody rides alone: WORLD_URL is left out on purpose, as robbing people whom others see too has not been worked out.
 #   docker build -t boris-bikes . && docker run -p 8080:8080 boris-bikes
 FROM node:22-alpine AS game
 WORKDIR /app
@@ -12,7 +12,7 @@ COPY landing landing
 COPY world/wire.mjs world/live.mjs world/
 ARG SITE_URL=
 ARG COUNT_URL=
-RUN SITE_URL="$SITE_URL" COUNT_URL="$COUNT_URL" WORLD_URL=/world npm run build
+RUN SITE_URL="$SITE_URL" COUNT_URL="$COUNT_URL" npm run build
 
 FROM node:22-alpine
 WORKDIR /app

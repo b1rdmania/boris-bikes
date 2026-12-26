@@ -3,7 +3,6 @@ import { createHash } from 'node:crypto';
 import { appendFileSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { zip } from './tools/zip.mjs';
-import { landing } from './tools/landing.mjs';
 import { bits, KX, KZ, gridLimit } from './src/data.js';
 import { COUNT } from './tools/count.mjs';
 // Where the shared London is (world/). A full wss:// address, or a path if the same server brings the game. Without it everybody rides alone.
@@ -35,7 +34,8 @@ function start(out, data) {
   writeFileSync(`${out}/assets/${app}.z`, gzipSync(js.replaceAll('import.meta.url', 'self.APP').replace(/import\(`\.\/([\w-]+\.js)`\)/g, 'import(new URL(`$1`,self.APP).href)'), { level: 9 }));
   for (const f of readdirSync(`${out}/assets`).filter(f => f.endsWith('.wasm'))) { const p = `${out}/assets/${f}`; writeFileSync(p.replace(/wasm$/, 'z'), gzipSync(readFileSync(p), { level: 9 })); rmSync(p); } // src/net.js opens it
   for (const f of readdirSync(`${out}/assets`).filter(f => /\.(js|css)$/.test(f) && f !== app + '.js')) writeFileSync(`${out}/assets/${f}.gz`, gzipSync(readFileSync(`${out}/assets/${f}`), { level: 9 })); // the rest of the code: world/server.mjs sends these copies to browsers that take them
-  writeFileSync(page, landing(h.replace(tag, ''), out, SITE).replace('</body>', () => `<script>${START(app, data)}</script>\n</body>`));
+  rmSync(`${out}/landing`, { recursive: true, force: true }); writeFileSync(`${out}/robots.txt`, 'User-agent: *\nAllow: /\n'); // the pictures of the Boris Bikes landing page: this game starts at once
+  writeFileSync(page, h.replace(tag, '').replace('</body>', () => `<script>${START(app, data)}</script>\n</body>`));
 }
 /** Vite lists the packages it finds in the code, with their licences. These come without a package.json of their own: a decoder that three.js brings along (people/crowd.js), and the typefaces. */
 const CARRIED = { 'meshoptimizer (meshopt_decoder.module.js in three)': 'node_modules/meshoptimizer/LICENSE.md', 'Cabin': 'src/fonts/cabin-licence.txt', 'Archivo Narrow': 'src/fonts/archivo-narrow-licence.txt' };

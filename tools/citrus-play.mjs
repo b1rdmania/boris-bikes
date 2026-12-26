@@ -4,7 +4,7 @@ import fs from 'node:fs'; import path from 'node:path'; import { open } from './
 const mode = process.argv[2] || 'citrus', dir = path.join(ROOT, 'work/citrus'); fs.mkdirSync(dir, { recursive: true });
 const s = await serve(process.env.SITE ? path.resolve(process.env.SITE) : undefined), b = await open('about:blank', { w: 1100, h: 690 }), p = b.p, bad = [];
 // Low graphics: the rules are the same, and it leaves the computer some room
-await b.c.addInitScript(q => { if (!localStorage.getItem('london-bike')) localStorage.setItem('london-bike', JSON.stringify({ quality: q })); }, process.argv[3] || 'low');
+await b.c.addInitScript(q => { if (!localStorage.getItem('grand-theft-velo')) localStorage.setItem('grand-theft-velo', JSON.stringify({ quality: q })); }, process.argv[3] || 'low');
 const check = async (name, f, arg) => { let r; try { r = await p.evaluate(f, arg); } catch (e) { r = { error: e.message.split('\n')[0] }; } const ok = r === true || r?.ok === true; if (!ok) bad.push(name); console.log(ok ? 'ok ' : 'BAD', name, r === true ? '' : JSON.stringify(r)); };
 const shot = async n => { await p.waitForTimeout(700); await p.screenshot({ path: path.join(dir, `${mode}-${n}.png`) }); };
 try {

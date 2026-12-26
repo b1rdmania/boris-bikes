@@ -1,6 +1,6 @@
 // Writes down a ride made with a trainer or a power meter, one point a second, and gives it as a FIT file.
 import { place } from './data.js'; import { encodeFit } from './fit.js';
-const NOW = 'london-bike-ride', LAST = 'london-bike-last-ride', TAB = 'london-bike-ride-tab', STALE = 6 * 3600; // s: after such a break it is another ride
+const NOW = 'grand-theft-velo-ride', LAST = 'grand-theft-velo-last-ride', TAB = 'grand-theft-velo-ride-tab', STALE = 6 * 3600; // s: after such a break it is another ride
 const end = p => p.at(-1)?.[0] ?? 0, load = k => { try { const p = JSON.parse(localStorage.getItem(k)); return Array.isArray(p) ? p : []; } catch { return []; } }, round = (v, k) => Math.round(v * k) / k;
 
 export class Record {
