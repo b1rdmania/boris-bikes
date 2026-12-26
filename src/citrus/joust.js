@@ -176,16 +176,16 @@ export class Joust {
   play(dt, I, bus) {
     const m = this.on, { bike, ride, ui } = this.c, me = this.me, him = this.him;
     m.t += dt;
-    const go = m.phase === 'charge', boost = go && I.sprint && I.go;
+    const go = m.phase === 'charge', boost = go && I.sprint;
     if (m.phase === 'ready' && m.t > .7) this.phase('set');
     if (m.phase === 'set') {
-      if (I.go) { this.phase('charge'); ui.toastEl.classList.add('off'); ui.hint(''); }
+      if (I.go) { this.phase('charge'); ui.toastEl.classList.add('off'); ui.hint(R.AIM); }
       else if ((m.held = I.brake ? m.held + dt : 0) > .6) return this.leave(R.LEFT);
       else if ((m.wait += dt) > 8) { m.wait = 0; ui.toast('Your steed is ready', R.WAITING[m.said++ % R.WAITING.length], '', 5000); }
     }
     let slow = 1;
     if (m.phase === 'charge') {
-      me.v = R.pace(me.v, { go: I.go, boost }, dt);
+      me.v = R.pace(me.v, { go: true, boost }, dt); // once off, the steed knows the way
       him.v = Math.min(R.bout(m.n).speed, him.v + 2 * dt);
       m.clock += dt;
       const nudge = this.nudge || 0, by = clamp(nudge, -4 * dt, 4 * dt); // a mouse can be quick, a lance cannot
@@ -204,7 +204,7 @@ export class Joust {
     if (!this.on) return;
     // the real bike, on rails. The lances are on the house, and so is the electricity
     const was = ride.battery;
-    this.J = Object.assign(this.J || {}, I, { steer: 0, go: go && I.go, sprint: boost, brake: false, skid: false, hop: false, back: false });
+    this.J = Object.assign(this.J || {}, I, { steer: 0, go, sprint: boost, brake: false, skid: false, hop: false, back: false });
     bike.pos.x = me.x; bike.v = m.outside ? 0 : me.v * slow; bike.yaw = 0; bike.look = bike.camPitch = 0;
     this.raw.update(dt, this.J, bus);
     ride.battery = was;
@@ -212,6 +212,7 @@ export class Joust {
   }
 
   contact() {
+    this.c.ui.hint('');
     const m = this.on, { sound } = this.c, j = m.j = R.judge({ aim: m.aim, v: this.me.v, n: m.n, luck: this.dice() });
     this.nudge = 0;
     if (j.you > 0 || j.them > 0) {

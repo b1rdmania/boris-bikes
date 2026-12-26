@@ -14,7 +14,7 @@ A dockless e-bike. Choose it in the menu: Ride, Transport, Citrus e-bike. Until 
 
 A hidden extra. At the south end of the big lawn in Finsbury, straight up Finsbury Street, two knights joust on hire bikes. It is only there for somebody on a Citrus, and is on the city map once found. It honours a real joust in London Fields, Hackney, in October 2026. The knights are invented.
 
-Ride up slowly and press `E`. It is the best of three. Hold `W` to charge and `Shift` to go faster, which hits harder and wobbles more. Keep the tip on his shield with `A` and `D` or the mouse. The tip turns green when it is on target. `E`, `Esc`, the map, the camera or holding `S` ends it and puts you back where you were.
+Ride up slowly and press `E`. It is the best of three. Press `W` once to charge, then keep the tip on his shield with `A` and `D` or the mouse. Green when the lances meet means he goes down. The edge of the shield is nobody's point, and a miss may cost you yours. `Shift` is faster and wobblier, for those who want it. `E`, `Esc`, the map, the camera or holding `S` before the charge ends it and puts you back where you were.
 
 ## Where things are
 

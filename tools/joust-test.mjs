@@ -16,8 +16,8 @@ test('the aim is judged from the middle of the shield outwards', () => {
   assert.equal(J.touch(0), 1); assert.equal(J.touch(.9), 0); assert.ok(J.touch(.1) > J.touch(.2)); assert.ok(J.touch(.2) > J.touch(.35)); assert.equal(J.touch(-.2), J.touch(.2));
   assert.deepEqual([0, .2, .35, .6].map(J.part), ['heart', 'shield', 'glance', 'miss']);
 });
-test('a good aim at speed wins every bout, a miss never does', () => {
-  for (const n of [0, 1, 2]) for (const luck of [0, .3, .6, .999]) { assert.equal(J.judge({ aim: 0, v: J.PACE.ride, n, luck }).result, 'win'); assert.notEqual(J.judge({ aim: .8, v: J.PACE.boost, n, luck }).result, 'win'); }
+test('green wins, whatever he does; an edge is nobody; a miss may cost you', () => {
+  for (const n of [0, 1, 2]) for (const luck of [0, .3, .6, .999]) for (const v of [3, J.PACE.ride, J.PACE.boost]) { for (const aim of [0, .2, -J.SHIELD]) { const j = J.judge({ aim, v, n, luck }); assert.equal(j.result, 'win'); assert.ok(j.you > j.them); } assert.equal(J.judge({ aim: .35, v, n, luck }).result, 'again'); }
   assert.equal(J.judge({ aim: .8, v: 9, n: 0, luck: .9 }).result, 'lose'); assert.equal(J.judge({ aim: .8, v: 9, n: 0, luck: 0 }).result, 'again');
 });
 test('speed adds force, and also wander', () => {
@@ -27,10 +27,10 @@ test('each bout is harder', () => { for (const k of ['wander', 'rival', 'speed']
 test('best of three ends at two', () => {
   let s = J.after({ you: 0, them: 0 }, 'win'); assert.equal(s.over, null); s = J.after(s, 'again'); assert.equal(s.over, null); s = J.after(s, 'lose'); assert.equal(s.over, null); assert.equal(J.after(s, 'win').over, 'won'); assert.equal(J.after(s, 'lose').over, 'lost');
 });
-test('it can be lost by doing nothing, and won by an ordinary person', () => {
-  const idle = [0, 1, 2].map(n => share(n, false, () => () => 0)), easy = [0, 1, 2].map(n => share(n, false, person)), fast = [0, 1, 2].map(n => share(n, true, person));
-  console.log('share of bouts won: no hands', idle, 'W', easy, 'W and Shift', fast);
-  for (const p of idle) assert.ok(p < .35); assert.ok(easy[0] > .6 && easy[0] < .99); assert.ok(easy[2] < easy[0]); assert.ok(fast[2] > .2);
+test('almost anybody can win, but not by doing nothing', () => {
+  const idle = [0, 1, 2].map(n => share(n, false, () => () => 0)), slow = [0, 1, 2].map(n => share(n, false, () => person(.5, .2))), easy = [0, 1, 2].map(n => share(n, false, person)), fast = [0, 1, 2].map(n => share(n, true, person));
+  console.log('share of passes won: no hands', idle, 'slow to react', slow, 'W', easy, 'W and Shift', fast);
+  for (const p of idle) assert.ok(p < .35); assert.ok(easy[0] > .9 && easy[2] > .75); assert.ok(slow[0] > .75 && slow[2] > .5); assert.ok(easy[2] <= easy[0]);
 });
 test('a pass is long enough to aim in and short enough to repeat', () => { for (const boost of [false, true]) { const { t } = pass({ n: 0, luck: .3, boost, hand: () => 0 }); assert.ok(t > 3.5 && t < 8, String(t)); } });
 test('every line can be reached with any number', () => {

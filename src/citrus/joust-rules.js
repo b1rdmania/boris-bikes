@@ -16,17 +16,17 @@ export const pace = (v, { go, boost }, dt) => {
   return v < top ? Math.min(top, v + (boost ? PACE.boostPull : PACE.pull) * dt) : Math.max(top, v - 3 * dt);
 };
 
-/** Each bout is harder: the lance wanders more, he hits harder and he misses less. */
+/** Each bout is a little harder: the lance wanders more, he comes faster, and he misses less when you do. */
 export const BOUTS = [
-  { wander: .44, rival: .36, miss: .3, speed: 5.4 },
-  { wander: .62, rival: .46, miss: .15, speed: 6.2 },
-  { wander: .8, rival: .56, miss: .08, speed: 7 },
+  { wander: .2, rival: .36, miss: .5, speed: 5 },
+  { wander: .27, rival: .46, miss: .35, speed: 5.4 },
+  { wander: .34, rival: .56, miss: .2, speed: 5.8 },
 ];
 export const bout = n => BOUTS[Math.min(Math.max(0, n), BOUTS.length - 1)];
 
 /** Where the lance tip begins, metres to the side of the middle of his shield. Never on it. */
-export const start = luck => (luck < .5 ? -1 : 1) * (.42 + .3 * ((luck * 2) % 1));
-export const HAND = 1.05; // metres a second you can move the tip
+export const start = luck => (luck < .5 ? -1 : 1) * (.36 + .2 * ((luck * 2) % 1));
+export const HAND = .72; // metres a second you can move the tip
 /** How fast the tip wanders by itself. Speed makes it worse, and left alone it falls further away. */
 export function drift(t, v, n, luck = 0) {
   const s = luck * 40, away = luck < .5 ? -.3 : .3, k = bout(n).wander * (.45 + .95 * (v / PACE.boost) ** 1.6);
@@ -46,10 +46,11 @@ export const force = (aim, v) => touch(aim) * (.4 + .6 * Math.min(1, v / PACE.bo
 /** What he does to you. luck: 0 to 1. */
 export const blow = (n, luck) => { const b = bout(n); return luck < b.miss ? 0 : b.rival + .1 * ((luck - b.miss) / (1 - b.miss) - .5); };
 
-/** Who is on the grass: 'win', 'lose', or 'again' when nobody is. */
+/** Who is on the grass: 'win', 'lose', or 'again' when nobody is. One rule for the player: on the shield, where the tip is green, he goes down. Off it, nobody does, unless you miss altogether and he does not. */
 export function judge({ aim, v, n = 0, luck = .5 }) {
-  const you = force(aim, v), them = blow(n, luck), hit = part(aim);
-  const result = you > .18 && you >= them ? 'win' : them > you ? 'lose' : 'again';
+  const you = force(aim, v), hit = part(aim), his = blow(n, luck), won = hit === 'heart' || hit === 'shield';
+  const them = won ? Math.min(his, you * .8) : hit === 'glance' ? Math.min(his, .15) : his;
+  const result = won ? 'win' : hit === 'miss' && them > 0 ? 'lose' : 'again';
   return { you, them, hit, result };
 }
 /** The state of the match after one more pass. */
@@ -94,8 +95,8 @@ const AGAIN = [
 export function report(j, v, n) {
   const note = j.result === 'again' ? 'Same again' : `Your blow ${per(j.you)}, his ${per(j.them)}. ${SPEED(v)}.`;
   if (j.result === 'win') return { title: `${TITLES[j.hit]}. He is down`, text: pick(HIT, n), note };
-  if (j.result === 'lose') return { title: j.hit === 'miss' ? 'You missed. He did not' : `${TITLES[j.hit]}. His was harder`, text: pick(j.hit === 'miss' ? MISSED : FALL, n), note };
-  return { title: 'Nothing', text: pick(AGAIN, n), note };
+  if (j.result === 'lose') return { title: 'You missed. He did not', text: pick(n % 2 ? MISSED : FALL, n), note };
+  return j.hit === 'glance' ? { title: 'So close', text: 'It slid off the edge of his shield. He has thanked you for your interest.', note } : { title: 'Nothing', text: pick(AGAIN, n), note };
 }
 
 export const ENTER = [
@@ -104,7 +105,8 @@ export const ENTER = [
   'The Green Knight has gone to the pub. He says you will do.',
 ];
 export const HERALD = ['First bout. Good people of wherever this is now.', 'Second bout. He has asked to be called Sir.', 'Third bout. This is officially an event and needs a licence.'];
-export const CALL = '<kbd>W</kbd> charge <kbd>Shift</kbd> faster, wobblier <kbd>A</kbd> <kbd>D</kbd> or mouse aim <kbd>E</kbd> yield';
+export const CALL = '<kbd>W</kbd> to charge, then <kbd>A</kbd> <kbd>D</kbd> or the mouse to aim';
+export const AIM = '<kbd>A</kbd> <kbd>D</kbd> Keep the tip green';
 
 /** Said while you wait at the end of the lists and do not go. */
 export const WAITING = [
