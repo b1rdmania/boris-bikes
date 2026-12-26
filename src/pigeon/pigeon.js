@@ -31,7 +31,7 @@ export class Pigeon extends Fox {
   leave() { this.traffic.aloft = 0; super.leave(); }
   check() { } visit() { } overtake() { } bin() { return null; } rung() { return false; } offered() { return false; }
   reset() {
-    this.up = false; this.since = 9; this.lift = this.turn = this.open = this.fl = this.am = this.gl = this.tk = this.pitch = this.ft = this.w = this.cry = this.eat = this.vy = 0; this.ph = Math.PI / 2; this.went ??= 0; this.back = null; this.flare = this.edge = false; this.meal = null; this.dash = false;
+    this.up = false; this.since = 9; this.lift = this.turn = this.open = this.fl = this.am = this.gl = this.tk = this.pitch = this.ft = this.w = this.cry = this.eat = this.vy = 0; this.ph = Math.PI / 2; this.went ??= 0; this.back = null; this.flare = this.edge = this.held = false; this.meal = null; this.dash = false;
     const p = this.bike.pos; this.at = { x: p.x, z: p.z };
   }
   /** Off the ground, or on something the traffic cannot reach. */
@@ -58,7 +58,7 @@ export class Pigeon extends Fox {
     this.traffic.aloft = B.y; if (this.high) this.traffic.people.touch = null; B.steer = this.turn * .1; B.mph = Math.round(Math.abs(B.v) * 2.23694); this.pose(dt);
   }
   foot(dt, I) {
-    const B = this.bike, S = this.streets, p = B.pos, busy = this.eat > 0 || this.cry > .9, want = busy ? 0 : I.brake ? -.35 : I.go ? STRUT : 0; B.v += clamp(want - B.v, -5 * dt, 5 * dt); this.turn = damp(this.turn, I.steer * 3.4, 12, dt); B.yaw += this.turn * dt; this.edge = false;
+    const B = this.bike, S = this.streets, p = B.pos, busy = this.eat > 0 || this.cry > .9, want = busy || (this.held &&= I.brake) /* S brought it down: that press is spent */ ? 0 : I.brake ? -.35 : I.go ? STRUT : 0; B.v += clamp(want - B.v, -5 * dt, 5 * dt); this.turn = damp(this.turn, I.steer * 3.4, 12, dt); B.yaw += this.turn * dt; this.edge = false;
     if (I.hop) return this.launch(); const n = Math.max(1, Math.ceil(Math.abs(B.v) * dt / .05)), aloft = B.y > this.street(p.x, p.z).y + .3;
     for (let i = 0; i < n; i++) {
       const [fx, fz] = B.fwd(), x = p.x, z = p.z, s = Math.sign(B.v), a = x + fx * B.v * dt / n, b = z + fz * B.v * dt / n;
@@ -68,7 +68,7 @@ export class Pigeon extends Fox {
     B.y = damp(B.y, this.floor(p.x, p.z, B.y).y, 20, dt);
   }
   launch() { const B = this.bike; this.up = true; this.since = 0; this.lift = .6; this.vy = 1.6; this.eat = this.cry = 0; this.meal = null; B.v = Math.max(B.v, 1.4); this.ph = Math.PI * .5; this.saved.flights++; this.sound.one('flap', .5, { rate: .8 }); }
-  land(y) { const B = this.bike; this.up = this.flare = false; B.y = y; this.vy = 0; B.v = Math.min(B.v, STRUT); this.sound.paw(0, 5); this.sound.paw(1, 4); this.ui.save(); }
+  land(y) { const B = this.bike; this.up = this.flare = false; this.held = true; B.y = y; this.vy = 0; B.v = Math.min(B.v, STRUT); this.sound.paw(0, 5); this.sound.paw(1, 4); this.ui.save(); }
   air(dt, I) {
     const B = this.bike, p = B.pos, under = this.floor(p.x, p.z, B.y), h = this.gap = B.y - under.y, fast = I.sprint || this.dash; if (I.hop) this.lift = .5; else if (this.hold && this.lift > 0) this.lift = Math.max(this.lift, .12);
     const rise = this.lift > 0, home = !rise && !I.go && this.since > .5; this.flare = home && !under.wet && h < .9 + B.v * .17;
