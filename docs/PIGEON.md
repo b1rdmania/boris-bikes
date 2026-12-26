@@ -1,0 +1,38 @@
+# Pigeon Mode
+
+A feral pigeon (*Columba livia domestica*) as an alternative to the hire bike. No fares, no docking, no hurry. Open the game with `?pigeon` in the address. There is no way in from the bike yet.
+
+| Key | On foot | In the air |
+|---|---|---|
+| `W`, `A` `D` | Strut, turn | Flap on, turn |
+| `Space` | Take off | Climb, for as long as it is held |
+| `S` | Step back | Slow down and come down |
+| `Shift` | | Hurry |
+| Nothing | Look about | Glide down and land |
+| `E`, `B`, `V` | Peck, coo, look through its eyes | Look through its eyes |
+
+## How a pigeon does it
+Watched frame by frame before anything was built: a high street flock landing, a take-off from a fence, and a bird circling a window ledge.
+- Take-off: the wings go up until they almost touch, the body tips back, and the first beats are the biggest, fastest and loudest.
+- Cruise: a run of quick beats, then a short glide with the wings held in a shallow V.
+- It comes in steeply, and the last metre is nearly straight down.
+- To land it sits back almost upright, fans the whole tail below it, and beats forwards against its own speed.
+- The feet stay tucked up until the end, then swing out in front.
+- Down, it folds up at once, takes a step or two and starts looking for food.
+
+## How it fits in
+- `src/pigeon/pigeon.js` is built on the fox (`src/fox/fox.js`) and takes over the bike's place in the same way. With `?pigeon`, `fox` in `main.js` is a pigeon; `fox.bird` tells them apart. `docs/FOX.md` covers the lamp and the rider.
+- `src/pigeon/roofs.js` knows how high London is. The map only has footprints, so the graphics card draws everything solid within 64 m from straight above, with height as the colour, and the picture is read back as a grid of 25 cm squares. It has its own scene, because drawing in the city's scene without its lights would rebuild every shader.
+- Below 4.6 m, the street's own walls decide, so archways stay open. Above, the grid does. A thing thinner than a square can be missed.
+- `traffic.aloft` is the bird's height. Cars and people take no notice of it overhead.
+- Chips lie wherever London's flocks wait. What is eaten stays eaten until the next visit. The count is saved under `pigeon`; the rider's and the fox's progress are not touched.
+
+| | |
+|---|---|
+| Strut, fly, hurry | 3, 40 and 60 km/h |
+| Highest | 45 m above the street |
+| Width against walls | 25 cm |
+
+Known gaps: it flies through trees, cannot sit on anything that moves, and has not been tried on a touchscreen or in the shared London.
+
+Test it with `node tools/test.mjs pigeon`. See it with `node tools/pigeon.mjs work/pigeon`.
