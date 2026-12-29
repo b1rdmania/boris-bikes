@@ -79,7 +79,14 @@ export class People {
       // Half a body width, plus the distance the vehicle covers in one step.
       if (ahead < -box[4] - .3 || ahead > box[4] + .3 + Math.max(0, car.v) * .7) continue;
       if (Math.abs(dz * box[2] - dx * box[3]) > box[5] + .3) continue;
-      return this.s.surface(q.x, q.z) === 0 && this.s.surface(p.x, p.z) > 0;
+      if (this.s.surface(q.x, q.z) !== 0 || this.s.surface(p.x, p.z) <= 0) return false;
+      if (p.mode === 'cross' && p.over && !p.at.zebra) {
+        // Recheck the lights from here. Give the next green a full wait
+        // without turning back towards the original waiting spot.
+        p.over = 0; p.hold = 0;
+        p.a[0] = p.x; p.a[1] = p.z;
+      }
+      return true;
     }
     return false;
   }

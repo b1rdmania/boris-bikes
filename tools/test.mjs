@@ -53,7 +53,9 @@ const T = {
     people.s = { surface: (x, z) => z < 0 ? 1 : 0, resolve() {}, bumpPosts() {} };
     people.cells = new Map();
     const car = (x, v, dir = 1) => ({ x, z: 1, v, B: [x, 1, dir, 0, 2.4, .95] });
-    const walker = () => ({ x: 0, z: -.01, v: 1.4, sp: 1.4, yaw: Math.PI, av: 0, dg: 0, mode: 'cross', over: 1, b: [0, 8] });
+    people.clock = 20;
+    const walker = () => ({ x: 0, z: -.01, v: 1.4, sp: 1.4, yaw: Math.PI, av: 0, dg: 0, mode: 'cross',
+      over: 1, hold: 0, at: { w: 7, g: 0 }, a: [0, -.85, Math.PI], b: [0, 8] });
     const out = [], check = (name, ok) => out.push([name, ok ? '' : 'unexpected step']);
     for (const [name, vehicle, wait] of [
       ['beside a stopped car', car(0, 0), true], ['near an approaching car', car(-5.5, 6), true],
@@ -77,6 +79,21 @@ const T = {
     const z = w.z;
     people.walk(w, 1 / 30, 5);
     check('keep moving once in the road', w.z > z);
+
+    // The car clears with too little green left, or while the light is red.
+    for (const clear of [32.6, 38.6]) {
+      const waiting = { ...walker(), z: -.85, v: 0, over: 0 };
+      people.cars = [car(0, 0)];
+      for (let frame = 0; frame < 33 * 30; frame++) {
+        people.clock = 19.7 + frame / 30;
+        if (people.clock >= clear) people.cars = [];
+        people.walk(waiting, 1 / 30, 5);
+        if (waiting.z >= 0 || waiting.mode !== 'cross') break;
+      }
+      // The next crossing window starts at 34 + 16.4 seconds.
+      check(`wait for the next green when the car clears at ${clear}s`,
+        waiting.z >= 0 && people.clock > 50.4 && people.clock < 52);
+    }
     return out;
   }); },
   async traffic(p) { return p.evaluate(() => { LDN.A.traffic(1); const out = []; for (const [n, x, z] of [['Trafalgar Square', 28, 66], ['Bank', 2690, -620], ['Oxford Street', -600, -800], ['Aldwych', 780, -560]]) { BOT.street(x, z, 200); LDN.traffic.clear(); LDN.step(8); let red = 0, pass = 0, over = 0, checks = 0, tick = 0; const S = LDN.streets, was = new Map(); LDN.step(50, 1 / 30, () => { const t = LDN.clock; for (const v of LDN.traffic.v) { const L = S.len[v.e]; for (const [k, q] of (S.sig.get(v.e) || []).entries()) { const at = v.dir > 0 ? q.s : L - q.s, d = at - v.s - LDN.traffic.types[v.t].L / 2, id = k + ':' + v.e, o = was.get(v); if (o && o.id === id && o.d > 0 && d <= 0) { pass++; const st = LDN.light(q.g, t); if (st === 0 || st === 3) red++; } was.set(v, { id, d }); } } if (tick++ % 30 === 0) { const V = LDN.traffic.v; for (let i = 0; i < V.length; i++) for (let j = i + 1; j < V.length; j++) { checks++; const a = V[i], b = V[j]; if (Math.hypot(a.x - b.x, a.z - b.z) < 1.5) over++; } } }); out.push([`Red lights, ${n}`, red > Math.max(1, pass * .03) ? `${red} of ${pass} ran a red light` : '', `${pass} crossings, ${red} on red`]); out.push([`Cars overlapping, ${n}`, over > 6 ? `${over} overlaps` : '', `${over}`]); } return out; }); },
