@@ -124,7 +124,7 @@ export class Pigeon extends Fox {
   // ---- what pigeons do
   /** A key or a button. True if there is nothing more to do about it. */
   act(k) { if (k === 'bell') this.coo(); else if (k === 'use') this.peck(); else if (k === 'view') this.look(); else if (k === 'dash') this.ui.dash(this.dash = !this.dash); else return k === 'sorry'; return true; }
-  coo() { if (this.up || this.cry > .5) return; this.cry = 1.6; this.saved.coos++; this.sound.one('coo' + this.saved.coos % 3, .5, { rate: .97 + Math.random() * .06, send: .3 }); }
+  coo() { if (this.cry > .5) return; /* in the air only the head swells: the wings are busy */ this.cry = 1.6; this.saved.coos++; this.sound.one('coo' + this.saved.coos % 3, .5, { rate: .97 + Math.random() * .06, send: .3 }); }
   /** A look at the ground with the beak. If there is a chip within reach, it is gone. */
   peck() { if (this.up || this.eat > 0) return; const p = this.bike.pos; this.eat = EAT; this.cry = 0; this.meal = this.bike.y < .5 ? this.chips.near(p.x, p.z, .6) : null; }
   supper(dt) {

@@ -31,8 +31,8 @@ void main() { float h = clamp((vY - ${LOW.toFixed(1)}) / ${TALL.toFixed(1)}, 0.,
     this.eye = new THREE.OrthographicCamera(-SIDE / 2, SIDE / 2, SIDE / 2, -SIDE / 2, 1, 400); this.eye.rotation.set(-Math.PI / 2, 0, 0);
     this.card = new THREE.WebGLRenderTarget(N, N, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
   }
-  /** Which landmarks and street things nearby are out in full detail: if that changes, so may the heights. */
-  look(x, z) { let k = ''; for (const q of this.world.marks) if (q.near?.visible && Math.hypot(q.cx - x, q.cz - z) - q.r < 90) k += q.id; return k; }
+  /** Which pieces of the map are there, and which landmarks and street things nearby are out in full detail: if that changes, so may the heights. */
+  look(x, z) { let k = this.ground.groups.length + ' ' /* another piece of the map may have arrived */; for (const q of this.world.marks) if (q.near?.visible && Math.hypot(q.cx - x, q.cz - z) - q.r < 90) k += q.id; return k; }
   /** Keeps the grid under the bird. now: wait for it, as after a jump across town. */
   follow(x, z, dt, now = false) {
     this.wait -= dt; const far = !(Math.hypot(x - this.x, z - this.z) < STALE); if (!far && this.wait > 0) return; this.wait = .5;
@@ -41,7 +41,7 @@ void main() { float h = clamp((vY - ${LOW.toFixed(1)}) / ${TALL.toFixed(1)}, 0.,
   draw(x, z, now) {
     const { renderer: R, own, eye, card } = this, S = this.scene, list = own.children, undo = [], half = SIDE * .72, see = m => { if (!m.visible) undo.push([m, false]); m.visible = true; list.push(m); }, within = m => { const s = m.geometry.boundingSphere; return s && Math.hypot(s.center.x - x, s.center.z - z) - s.radius < half; };
     for (const c of this.cities) for (const m of c.group.children) if (m.isMesh && m.geometry && within(m)) see(m);
-    this.ground.group.traverse(m => { if (m.isMesh && !m.isBatchedMesh && m.geometry.boundingBox?.max.y > .5) see(m); }); /* parapets, river walls and railway viaducts */
+    for (const g of this.ground.groups) g.traverse(m => { if (m.isMesh && !m.isBatchedMesh && m.geometry.boundingBox?.max.y > .5) see(m); }); /* parapets, river walls and railway viaducts */
     const put = []; for (const q of this.world.marks) { const near = !!q.near?.visible, d = Math.hypot(q.cx - x, q.cz - z) - q.r; if (near && d < half) { for (const m of q.near.meshes) if (!m.material.transparent) see(m); } else if (q.ids.length) { put.push([q, q.drawn]); this.world.put(q, d < half); } }
     for (const m of S.children) if (m.isBatchedMesh && /^far:(?!clear|water)/.test(m.name)) see(m);
     for (const f of this.world.fleets) if (PERCH.has(f.id)) for (const c of [f.a, f.b]) for (const m of c?.meshes || []) if (m.count) { const cull = m.frustumCulled; m.frustumCulled = false; undo.push([m, m.visible, cull]); m.visible = true; list.push(m); }

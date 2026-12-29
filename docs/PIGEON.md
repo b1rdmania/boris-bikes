@@ -9,7 +9,7 @@ A feral pigeon (*Columba livia domestica*) as an alternative to the hire bike. N
 | `S` | Step back | Slow down and come down |
 | `Shift` | | Hurry |
 | Nothing | Look about | Glide down and land |
-| `E`, `B`, `V` | Peck, coo, look through its eyes | Look through its eyes |
+| `E`, `B`, `V` | Peck, coo, look through its eyes | Coo, look through its eyes |
 
 ## How a pigeon does it
 Watched frame by frame before anything was built: a high street flock landing, a take-off from a fence, and a bird circling a window ledge.
@@ -25,7 +25,9 @@ Watched frame by frame before anything was built: a high street flock landing, a
 - `src/pigeon/roofs.js` knows how high London is. The map only has footprints, so the graphics card draws everything solid within 64 m from straight above, with height as the colour, and the picture is read back as a grid of 25 cm squares. It has its own scene, because drawing in the city's scene without its lights would rebuild every shader.
 - Below 4.6 m, the street's own walls decide, so archways stay open. Above, the grid does. A thing thinner than a square can be missed.
 - `traffic.aloft` is the bird's height. Cars and people take no notice of it overhead.
-- Chips lie wherever London's flocks wait. What is eaten stays eaten until the next visit. The count is saved under `pigeon`; the rider's and the fox's progress are not touched.
+- Chips lie wherever London's flocks wait. What is eaten stays eaten until the next visit. The count is saved under `pigeon`; the rider's and the fox's progress are not touched: a pigeon collects no bells, bones, sights, startups or plaques. Photographs do go in the album.
+- In the shared London the other games cannot draw a pigeon. In the air or up on something it is hidden from them, which also means no voices. Walking on the ground, it still looks like a cyclist. It cannot be rammed or tagged, nor ram anybody.
+- East London is a piece of its own (`docs/PIECES.md`). `ground.groups` has the ground of every piece that has arrived, and `roofs.js` draws them all.
 
 | | |
 |---|---|
@@ -33,6 +35,6 @@ Watched frame by frame before anything was built: a high street flock landing, a
 | Highest | 45 m above the street |
 | Width against walls | 25 cm |
 
-Known gaps: it flies through trees, cannot sit on anything that moves, and has not been tried on a touchscreen or in the shared London.
+Known gaps: it flies through trees, cannot sit on anything that moves, and has not been tried on a touchscreen.
 
 Test it with `node tools/test.mjs pigeon`. See it with `node tools/pigeon.mjs work/pigeon`.
