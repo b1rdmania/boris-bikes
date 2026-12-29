@@ -93,7 +93,7 @@ export class Joust {
     bike.setView = v => { if (!this.on) view(v); };
     ui.trip = T => this.on ? this.board() : trip(T);
     // the menu, the map and the camera all end it: nobody is a knight in a menu
-    for (const [k, when] of [['open', () => true], ['mapOn', on => on], ['finder', on => on]]) { const was = ui[k].bind(ui); ui[k] = a => { if (this.on && when(a)) this.leave(); return was(a); }; }
+    for (const [k, when] of [['open', () => true], ['mapOn', on => on], ['finder', on => on]]) { const was = ui[k].bind(ui); ui[k] = a => { if (when(a)) { if (this.on) this.leave(); if (this.wash) this.wash.style.display = 'none'; } return was(a); }; } // the colours of the rave come back with the next picture of the ride
     addEventListener('mousemove', e => { if (this.on?.phase === 'charge') this.nudge = clamp((this.nudge || 0) + e.movementX * .0022, -.5, .5); });
   }
 

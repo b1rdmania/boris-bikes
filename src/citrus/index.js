@@ -23,13 +23,14 @@ export class Citrus {
     this.joust = new Joust(this); // somewhere in the east there is a field
   }
 
-  /** Off whatever it was and onto a Citrus, on the spot. Answers false if it did not come to that. */
-  async start() {
+  /** Off whatever it was and onto a Citrus, on the spot. Answers false if it did not come to that. may: asked again once the bike has loaded, for by then she may have docked or fallen. */
+  async start(may = () => true) {
+    const still = () => this.want && may();
     this.want = true;
-    const ready = await this.bike.ride('citrus_bike', o => this.world.prepare?.(o), () => this.want);
+    const ready = await this.bike.ride('citrus_bike', o => this.world.prepare?.(o), still);
     if (!ready || !this.want || this.on) return false;
     this.fleet ??= await this.world.add('citrus_bike', this.parked, { near: 16, far: 170, maxNear: 14, maxFar: 160 });
-    if (!this.want) { this.bike.ride('boris_bike'); return false; }
+    if (!still()) { this.bike.ride('boris_bike'); return false; }
     this.on = this.ui.isCitrus = true;
     this.ui.tripEl.style.cssText = 'white-space:pre-line;text-align:right';
     this.joust.open(true);
@@ -41,7 +42,7 @@ export class Citrus {
   stop() {
     this.want = false;
     if (!this.on) return;
-    if (this.left) { this.left = null; this.ui.receipt(null); } else this.pay();
+    if (this.left) { this.left = null; this.ui.receipt(null); this.ui.riding(true); } else this.pay();
     this.joust.open(false);
     this.on = this.ui.isCitrus = false;
     this.show(true);
@@ -78,6 +79,7 @@ export class Citrus {
     };
     ui.trip = T => this.on ? this.meter() : trip(T);
     ui.open = tab => { open(tab); if (this.on) this.menu(); };
+    for (const k of ['mapOn', 'finder']) { const was = ui[k].bind(ui); ui[k] = on => { if (on && this.left) ui.receipt(null); return was(on); }; } // the bill waits until she is back
   }
 
   /** What the menu says differently. */
@@ -124,7 +126,7 @@ export class Citrus {
     const p = this.bike.pos;
     if (this.left) {
       p.x = this.left.x; p.z = this.left.z; // passing cars push whatever stands in the road
-      if (this.ui.rec.classList.contains('off')) this.receipt(); // came back from the menu
+      if (riding && this.ui.rec.classList.contains('off')) this.receipt(); // came back from the menu, the map or the camera
       return;
     }
     if (riding) this.ride.t += dt;

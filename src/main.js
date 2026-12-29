@@ -97,9 +97,9 @@ const cam0 = () => ({ p: camera.position.clone(), q: camera.quaternion.clone(), 
 function aloftCam(c) { const t = .42; c.position.set(aloft.x, aloft.h, aloft.z + aloft.h * t); c.rotation.set(-Math.atan2(1, t), 0, 0, 'YXZ'); c.fov = 46; c.updateProjectionMatrix(); }
 let want = false, citrus = null;
 /** Out of the saddle and onto four paws, on the spot. */
-function turnFox() { const first = !fox.saved.unlocked; if (spill.on) spill.stop(); game.stop(); ui.hint(''); ui.afoot(true); const from = cam0(); fox.become(); fly = { t: 0, d: .9, from }; sound.scream(); ui.toast(first ? 'You are a fox' : 'Fox Mode', ui.root.classList.contains('touch') ? 'Hold anywhere to run. Sprint and Scream are on the right.' : 'W to run, Shift to sprint, B to scream. No fare, no docking.', first ? 'It stays in the menu, under Ride' : '', 3300); }
+function turnFox() { const first = !fox.saved.unlocked; citrus.stop(); if (spill.on) spill.stop(); game.stop(); ui.hint(''); ui.afoot(true); const from = cam0(); fox.become(); fly = { t: 0, d: .9, from }; sound.scream(); ui.toast(first ? 'You are a fox' : 'Fox Mode', ui.root.classList.contains('touch') ? 'Hold anywhere to run. Sprint and Scream are on the right.' : 'W to run, Shift to sprint, B to scream. No fare, no docking.', first ? 'It stays in the menu, under Ride' : '', 3300); }
 /** Onto the e-bike without docks (src/citrus/). */
-async function turnCitrus() { if (fox.on) turnBike(); if (spill.on) spill.stop(); game.stop(); if (await citrus.start()) ui.toast('Citrus', 'Shift for the motor. E to leave it anywhere.', '£1 to unlock, 29p a minute', 5000); }
+async function turnCitrus() { if (fox.on) turnBike(); if (spill.on) spill.stop(); game.stop(); if (await citrus.start(() => mode === 'ride' && !spill.on)) ui.toast('Citrus', 'Shift for the motor. E to leave it anywhere.', '£1 to unlock, 29p a minute', 5000); }
 /** Back on the bike, on the left of the nearest road, with a fresh hire. */
 function turnBike(from = 'the street') { const p = bike.pos, yaw = bike.yaw * 180 / Math.PI, g = streets.nearest(p.x, p.z, 400, 6), view = cam0(); game.stop(); fox.leave(); fly = { t: 0, d: .9, from: view }; ui.afoot(false); ui.hint(''); if (g) put(g, yaw); game.trip = { from, t: 0, m: 0 }; ui.toast('Back on the bike', 'Welcome back to modernity.', '', 2600); }
 function act(k) {

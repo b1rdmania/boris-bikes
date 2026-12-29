@@ -28,6 +28,19 @@ try {
     await check('changing your mind at once leaves you on the last choice', async () => { LDN.A.transport('citrus'); LDN.A.transport('bike'); await new Promise(r => setTimeout(r, 1500)); LDN.A.transport('citrus'); await new Promise(r => setTimeout(r, 1500)); LDN.A.transport('bike'); LDN.A.transport('citrus'); await new Promise(r => setTimeout(r, 1500)); LDN.fly = null; LDN.step(.5); return { ok: C.on && LDN.bike.kind === 'citrus_bike' && LDN.bike.m.visible && LDN.bike.kinds.boris_bike.every(m => !m.visible), on: C.on, kind: LDN.bike.kind }; });
     await check('Citrus to fox', async () => { LDN.fox.saved.unlocked ||= 1; LDN.A.transport('fox'); LDN.fly = null; LDN.step(1); return { ok: LDN.fox.on && !C.on && !wall(), fox: LDN.fox.on, on: C.on }; });
     await check('and fox to Citrus', async () => { LDN.A.transport('citrus'); await new Promise(r => setTimeout(r, 1500)); LDN.fly = null; LDN.step(1); return { ok: !LDN.fox.on && C.on && LDN.bike.kind === 'citrus_bike' && !LDN.bike.afoot && LDN.ui.tripEl.textContent.includes('£'), fox: LDN.fox.on, on: C.on }; }); await shot('after-fox');
+    await check('the fox offer taken with E ends the Citrus', async () => { const was = LDN.fox.offered; LDN.fox.offered = () => true; LDN.act('use'); LDN.fox.offered = was; LDN.fly = null; await new Promise(r => setTimeout(r, 300)); LDN.step(1); const d = LDN.props.docks[0].slots[0].b; return { ok: LDN.fox.on && !C.on && !wall() && !!LDN.game.near(d.x, d.z), fox: LDN.fox.on, on: C.on }; });
+    await check('docked or fallen while it loads: no Citrus', async () => {
+      const out = {}, B = LDN.bike, ride = B.ride, wait = ms => new Promise(r => setTimeout(r, ms));
+      for (const how of ['dock', 'fall']) {
+        LDN.A.transport('bike'); LDN.fly = null; await wait(300); LDN.step(.5); let go; const gate = new Promise(r => { go = r; });
+        B.ride = (id, ready, still) => id === 'citrus_bike' ? gate.then(() => ride.call(B, id, ready, still)) : ride.call(B, id, ready, still);
+        LDN.A.transport('citrus');
+        if (how === 'dock') { const q = LDN.props.docks[0].slots[0].b, g = LDN.streets.nearest(q.x, q.z, 80, 6); B.place(g.x, g.z, 0); LDN.step(1); LDN.act('use'); LDN.step(1); } else { const f = B.fwd(); B.v = 10; LDN.spill.start({ n: [-f[0], -f[1]], was: 10 }); }
+        const there = how === 'dock' ? LDN.mode === 'docked' : LDN.mode === 'ride' && !!LDN.spill.on; go(); await wait(800); B.ride = ride;
+        out[how] = there && !C.on && B.kind === 'boris_bike' && (how === 'dock' ? LDN.mode === 'docked' : true);
+        if (how === 'dock') { for (let i = 0; i < 100 && !LDN.game.docked?.in; i++) LDN.step(.1); LDN.A.hire(); LDN.fly = null; LDN.step(.5); } else LDN.spill.stop();
+      }
+      return { ok: out.dock && out.fall, ...out }; });
   } else if (mode === 'joust') {
     { // the address that starts there: the joust is built while the town is still settling
       const pg = p.url(); await p.goto(pg.replace('?citrus', '?joust')); await p.waitForFunction(() => window.LDN, null, { timeout: 80000 });
@@ -59,6 +72,7 @@ try {
     await check('nobody touched is not a bout', () => { J.dice = () => 0; window.pass(.8); const r = J.on.j.result; settle(); return { ok: r === 'again' && J.on.n === 2 && J.on.score.you === 1 && J.on.score.them === 1, r }; });
     await check('best of three ends, with a rave', () => { J.dice = () => .6; const lamps = before.lamps; window.pass(0); settle(); LDN.step(2); return { ok: J.on.phase === 'rave' && J.rave > 0 && J.record.won === 1 && LDN.ui.saved.citrus.joust.won === 1 && state().lamps === lamps, record: J.record }; });
     await still('rave');
+    await check('its colours leave the menu and the map alone', () => { const w = J.wash.style, r = {}; for (let i = 0; i < 100 && J.on; i++) LDN.step(.1); LDN.fly = null; LDN.ui.riding(true); J.rave = 20; LDN.step(.2); r.riding = w.display === ''; LDN.A.pause(); LDN.step(.2); r.menu = w.display === 'none'; LDN.A.resume(); LDN.step(.2); r.back = w.display === ''; LDN.A.map(); LDN.step(.2); r.map = w.display === 'none'; LDN.A.map(); LDN.fly = null; LDN.ui.riding(true); LDN.step(.2); return { ok: Object.values(r).every(Boolean), ...r }; });
     await check('then you are back on your bike and the rave runs out', () => { for (let i = 0; i < 100 && J.on; i++) LDN.step(.1); const now = state(), on = J.rave > 0; for (let i = 0; i < 300 && J.rave; i++) LDN.step(.1); return { ok: on && !J.on && same(before, now) && !J.rave && !J.beams.visible, before, now }; });
     await check('two misses lose it, without a rave', () => { near(); LDN.act('use'); J.dice = () => .6; for (let i = 0; i < 2; i++) { window.pass(.8); settle(); } return { ok: !J.on && !J.rave && J.record.lost === 1, record: J.record }; });
     await p.evaluate(() => LDN.hold(false));
@@ -81,6 +95,7 @@ try {
     await check('a flat battery is slow', () => { const c = LDN.citrus; c.ride.battery = 0; LDN.go(51.5118, -.1318, 200); LDN.fly = null; LDN.K.go = LDN.K.sprint = true; LDN.step(6); const v = LDN.bike.v; LDN.K.go = LDN.K.sprint = false; LDN.A.traffic(1); return { ok: v <= 4.7 && v > 3, v }; });
     await check('E leaves the bike and brings the bill', () => { LDN.bike.v = 0; LDN.citrus.nearest = () => null; LDN.step(.6); LDN.act('use'); delete LDN.citrus.nearest; LDN.step(.5); return { ok: !!LDN.citrus.left && !LDN.ui.rec.classList.contains('off'), text: LDN.ui.rec.textContent }; });
     await shot('receipt');
+    await check('the bill makes way for the map, the camera and the menu, and comes back', () => { const u = LDN.ui, up = () => !u.rec.classList.contains('off'), r = {}; LDN.fly = null; LDN.A.map(); LDN.step(.2); r.map = LDN.mode === 'aloft' && !up(); LDN.A.map(); LDN.step(3); r.afterMap = up(); dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyP' })); LDN.step(.2); r.camera = LDN.mode === 'photo' && !up(); dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyP' })); LDN.step(.2); r.afterCamera = up(); LDN.A.pause(); r.menu = !up(); LDN.A.resume(); LDN.step(.2); r.afterMenu = up(); return { ok: Object.values(r).every(Boolean) && !!LDN.citrus.left, ...r }; });
     await check('E unlocks the next one', () => { const c = LDN.citrus, want = c.nearest(400, c.left.b); LDN.act('use'); LDN.step(.5); return { ok: !!want && !c.left && !c.parked.includes(want) && LDN.ui.rec.classList.contains('off'), battery: LDN.citrus.ride.battery }; });
     await check('the map gets you away from a left bike', () => { const c = LDN.citrus; c.finish(); LDN.step(3); const held = !!c.left; LDN.go(51.5118, -.1318, 200); LDN.fly = null; LDN.step(.5); return { ok: held && !c.left, held }; });
     await check('E beside another bike swaps', () => { const c = LDN.citrus, q = LDN.bike.pos, n = c.parked.length; const b = c.drop(q.x + 1, q.z, 0, { battery: 99, hacked: true }); LDN.bike.v = 0; LDN.step(.1); LDN.act('use'); return { ok: c.ride.hacked && c.ride.battery === 99 && c.parked.length === n + 1, n: c.parked.length - n }; });

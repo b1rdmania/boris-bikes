@@ -2,7 +2,7 @@
 export const meta = {
   id: 'citrus_bike', name: 'Citrus bike',
   about: 'Goes like a train, weighs like one too, and is usually found lying across the pavement having a think.',
-  kind: 'street', demo: { steer: .12, roll: .4, crank: .5 },
+  kind: 'treasure', /* not in the photo album: it is only in town for those who pick it */ demo: { steer: .12, roll: .4, crank: .5 },
 };
 const GRN = 0x43e02c, GRN2 = 0x35bd20, WHT = 0xe9ebe6, BLK = 0x17191b, GRA = 0x34383b, MID = 0x53585b, SIL = 0xb4b9bc, STL = 0x8d9396, TYRE = 0x1a1b1c;
 const FA = [.31, -.59], RA = [.31, .56], R = .31, BB = [.30, .04], TILT = .25, PIV = [0, .31, -.55]; // axles, crank and steering axis as [y, z]; the same as the Boris bike's
