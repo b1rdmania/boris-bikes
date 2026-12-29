@@ -31,7 +31,7 @@ export class Pigeon extends Fox {
   leave() { this.traffic.aloft = 0; super.leave(); }
   check() { } visit() { } overtake() { } bin() { return null; } rung() { return false; } offered() { return false; }
   reset() {
-    this.up = false; this.since = 9; this.lift = this.turn = this.open = this.fl = this.am = this.gl = this.tk = this.pitch = this.ft = this.w = this.cry = this.eat = this.vy = 0; this.ph = Math.PI / 2; this.went ??= 0; this.back = null; this.flare = this.edge = this.held = false; this.meal = null; this.dash = false;
+    this.up = false; this.since = 9; this.lift = this.turn = this.open = this.fl = this.am = this.gl = this.tk = this.pitch = this.side = this.ft = this.w = this.cry = this.eat = this.vy = 0; this.ph = Math.PI / 2; this.went ??= 0; this.back = null; this.flare = this.edge = this.held = false; this.meal = null; this.dash = false;
     const p = this.bike.pos; this.at = { x: p.x, z: p.z };
   }
   /** Off the ground, or on something the traffic cannot reach. */
@@ -44,6 +44,8 @@ export class Pigeon extends Fox {
   floor(x, z, y) { const t = this.roofs.top(x, z), g = this.street(x, z); return t <= y + UP && t > g.y ? { y: t, wet: false } : g; }
   /** Too steep to stand on at x, z: the way down it, or null. */
   steep(x, z) { const T = this.roofs, c = T.top(x, z), q = .18; for (const [i, j] of [[q, 0], [0, q]]) { const a = T.top(x + i, z + j) - c, b = c - T.top(x - i, z - j); if (a > .2 && b > .2) return [-Math.sign(i), -Math.sign(j)]; if (a < -.2 && b < -.2) return [Math.sign(i), Math.sign(j)]; } return null; }
+  /** How the roof under it slopes along fx, fz, in radians; 0 on a ledge, a point or the street. */
+  slope(fx, fz) { const p = this.bike.pos, T = this.roofs, q = .12, c = T.top(p.x, p.z), a = T.top(p.x + fx * q, p.z + fz * q) - c, b = c - T.top(p.x - fx * q, p.z - fz * q); return Math.abs(a) < .16 && Math.abs(b) < .16 && Math.abs(a - b) < .08 ? clamp(Math.atan((a + b) / q / 2), -.6, .6) : 0; }
   /** How high it would have to be to go from x, z to a, b; 0 if nothing is in the way. */
   wall(x, z, a, b, fx, fz) {
     const y = this.bike.y, S = this.streets, T = this.roofs, t = Math.max(T.top(a, b) || -9, T.top(a + fx * R, b + fz * R) || -9);
@@ -94,8 +96,8 @@ export class Pigeon extends Fox {
     // a few beats, then a short glide; nothing but beats when it climbs, brakes or hurries
     const beat = !up ? 0 : rise ? 1.12 : this.flare ? .85 : this.sinking ? 0 : fast ? .92 : cruise && this.t % 2.5 > 1.75 ? 0 : .78, am = D('am', beat, 11), gl = D('gl', up && beat === 0 ? 1 : 0, 8); this.sinking = up && !rise && this.vy < -.6 && !this.flare && v > 3.6;
     const was = Math.floor(this.ph / TAU - .25); this.ph += dt * TAU * (rise ? 8.4 : this.flare ? 7.4 : fast ? 7.2 : 6.1); if (up && Math.floor(this.ph / TAU - .25) !== was && am > .3) this.sound.one('flap', (rise ? .42 : this.flare ? .24 : .11) * am, { rate: (rise ? .95 : 1.15) + .1 * hash(was, 3), send: .12 });
-    const pitch = D('pitch', !up ? 0 : this.flare ? lerp(.42, 1.02, ease(.03, .4, this.gap)) : rise ? .72 : gl > .5 ? -.06 + this.vy * .05 : .1 + this.vy * .05, up ? 8 : 17), ft = D('ft', this.flare || !up ? 1 : rise && this.since < .35 ? .4 : 0, 10), bank = this.turn * clamp(v * .055, 0, .5) * open;
-    m.position.set(p.x, B.y, p.z); m.rotation.set(pitch, -B.yaw, -bank); const w = D('w', !up && v > .08 ? 1 : 0, 10), cry = this.cry > 0 ? ease(0, .25, this.cry) * ease(0, .25, 1.6 - this.cry) : 0, eat = this.eat; let peck; if (eat > 0) { const u = 1 - eat / EAT; peck = 0; for (const c of [.16, .42, .68]) peck = Math.max(peck, ease(c - .1, c - .015, u) * (1 - ease(c + .015, c + .12, u))); } else if (up || cry || w > .3) peck = 0;
+    const [fx, fz] = B.fwd(), set = !up && B.y > 1, side = D('side', set ? this.slope(-fz, fx) : 0, up ? 8 : 12), pitch = D('pitch', !up ? set ? this.slope(fx, fz) : 0 /* it leans with the roof, or its tail would be in it */ : this.flare ? lerp(.42, 1.02, ease(.03, .4, this.gap)) : rise ? .72 : gl > .5 ? -.06 + this.vy * .05 : .1 + this.vy * .05, up ? 8 : 17), ft = D('ft', this.flare || !up ? 1 : rise && this.since < .35 ? .4 : 0, 10), bank = this.turn * clamp(v * .055, 0, .5) * open;
+    m.position.set(p.x, B.y, p.z); m.rotation.set(pitch, -B.yaw, side - bank); const w = D('w', !up && v > .08 ? 1 : 0, 10), cry = this.cry > 0 ? ease(0, .25, this.cry) * ease(0, .25, 1.6 - this.cry) : 0, eat = this.eat; let peck; if (eat > 0) { const u = 1 - eat / EAT; peck = 0; for (const c of [.16, .42, .68]) peck = Math.max(peck, ease(c - .1, c - .015, u) * (1 - ease(c + .015, c + .12, u))); } else if (up || cry || w > .3) peck = 0;
     m.tick(this.t, { fly: open, walk: w, peck, morph: 0 }); const J = m.J, st = this.went / STEP * Math.PI, step = this.went / STEP % 1, sin = Math.sin(this.ph), cos = Math.cos(this.ph), lag = Math.sin(this.ph - 1);
     // the strut: the head stays where it is over the ground while the body walks up to it, then darts on
     if (w > .01) { const bob = step < .68 ? lerp(-1, 1, step / .68) : lerp(1, -1, ease(.68, 1, step)), s = Math.sign(B.v) || 1; J.head.position.z = -.055 + bob * STEP * .34 * w * s; J.head.position.y += .006 * w; J.head.rotation.y *= 1 - w; J.body.rotation.z = Math.sin(st) * .07 * w; J.body.rotation.y = Math.sin(st) * .05 * w; for (const [k, q] of [['legR', 0], ['legL', Math.PI]]) { const a = st * s + q, l = J[k]; l.rotation.x = Math.sin(a) * .56 * w; l.position.y = .064 + Math.max(0, Math.cos(a)) * .016 * w; l.position.z = .008 - Math.sin(a) * .02 * w; } }
@@ -117,8 +119,11 @@ export class Pigeon extends Fox {
     if (this.view) { cam.position.set(p.x + sx * .1, c.y + .25, p.z + sz * .1); cam.rotation.set(-.05 + B.camPitch, -a, -this.turn * .1 * a0 * m); B.feel.zoom(cam, 78 + v * .5 * m, dt); cam.updateProjectionMatrix(); return; }
     // come closer when a wall, a chimney or the next roof is in the way
     const at = d => { const o = c.o * d / far; return [c.x - sx * d - sz * o, c.y + tall + (1 - d / far) * .5 - B.camPitch * d * .7, c.z - sz * d + sx * o]; }; let free = far; for (let d = .2; d <= far + .1; d += .12) { const [x, y, z] = at(d); if (T.top(x, z) > y - .1 && !(c.y < 4.6 && T.top(p.x, p.z) > c.y + 1)) { free = Math.max(.3, d - .22); break; } }
-    if (B.y < 2) free = Math.min(free, Math.max(.3, B.feel.room(p.x, .3, p.z, -sx, -sz, far))); c.d = free < c.d ? Math.max(free, c.d - 9 * dt) : damp(c.d, free, 3, dt); let [x, y, z] = at(c.d); if (y < 1.4) { const w = { x, z }; this.streets.resolve(w, .1); x = w.x; z = w.z; }
-    cam.position.set(x, Math.max(y, .16, B.y + .12), z); cam.rotation.set(-lerp(.2, .1, a0) - this.fl * .12 - (1 - c.d / far) * .85 + B.camPitch * .8 + clamp(this.vy * .012, -.05, .05) * a0 * m, -a + Math.atan2(c.o * .55, far) * (c.d / far), -this.turn * .035 * a0 * m); B.feel.zoom(cam, (cam.aspect < .8 ? 72 : lerp(54, 55, a0)) + v * .4 * m * a0, dt); cam.updateProjectionMatrix();
+    if (B.y < 2) free = Math.min(free, Math.max(.3, B.feel.room(p.x, .3, p.z, -sx, -sz, far))); c.d = free < c.d ? Math.max(free, c.d - 9 * dt) : damp(c.d, free, 3, dt); let [x, y, z] = at(c.d);
+    // a roof that rises behind it must not hide it: look over the ridge
+    let over = 0; if (B.y > 1) for (let d = .15; d < c.d; d += .1) { const [u, , w] = at(d), t = T.top(u, w) - c.y; if (t < 1.2) over = Math.max(over, c.y + .12 + (t - .06) * c.d / d - y); } c.up = damp(c.up || 0, Math.min(over, 1), over > (c.up || 0) ? 14 : 4, dt); y += c.up;
+    if (y < 1.4) { const w = { x, z }; this.streets.resolve(w, .1); x = w.x; z = w.z; }
+    cam.position.set(x, Math.max(y, .16, B.y + .12), z); cam.rotation.set(-lerp(.2, .1, a0) - this.fl * .12 - (1 - c.d / far) * .85 - Math.atan(c.up / far) * .8 + B.camPitch * .8 + clamp(this.vy * .012, -.05, .05) * a0 * m, -a + Math.atan2(c.o * .55, far) * (c.d / far), -this.turn * .035 * a0 * m); B.feel.zoom(cam, (cam.aspect < .8 ? 72 : lerp(54, 55, a0)) + v * .4 * m * a0, dt); cam.updateProjectionMatrix();
   }
 
   // ---- what pigeons do
