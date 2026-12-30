@@ -46,6 +46,56 @@ const T = {
     });
     const told = () => p.evaluate(() => { const q = document.querySelector('.toast'); return q.classList.contains('off') ? '' : q.innerText; }); await p.evaluate(() => { LDN.hold(false); LDN.ride(); LDN.ui.saved.time = 'now'; LDN.now.fixed = Date.parse('2026-12-25T20:59:50Z'); LDN.A.weather(); }); await p.waitForTimeout(9000); await p.evaluate(() => { LDN.ui.toastEl.classList.add('off'); LDN.now.fixed = Date.parse('2026-12-25T21:00:00.5Z'); }); await p.waitForTimeout(1300); let q = await told(); out.push(['The hour can be read as well', /^Nine o’clock/.test(q) ? '' : `it says “${q}”`]); await p.evaluate(() => LDN.ui.toastEl.classList.add('off')); await p.waitForTimeout(1300); q = await told(); out.push(['It is said once', /o’clock/.test(q) ? 'again' : '']); return out;
   },
+  async kerb(p) { return p.evaluate(() => {
+    // A crossing with the pavement on the negative z side. Use the game's walk
+    // and vehicle axes, independent of London's spawn positions and signal phase.
+    const people = Object.create(Object.getPrototypeOf(LDN.traffic.people));
+    people.s = { surface: (x, z) => z < 0 ? 1 : 0, resolve() {}, bumpPosts() {} };
+    people.cells = new Map();
+    const car = (x, v, dir = 1) => ({ x, z: 1, v, B: [x, 1, dir, 0, 2.4, .95] });
+    people.clock = 20;
+    const walker = () => ({ x: 0, z: -.01, v: 1.4, sp: 1.4, yaw: Math.PI, av: 0, dg: 0, mode: 'cross',
+      over: 1, hold: 0, at: { w: 7, g: 0 }, a: [0, -.85, Math.PI], b: [0, 8] });
+    const out = [], check = (name, ok) => out.push([name, ok ? '' : 'unexpected step']);
+    for (const [name, vehicle, wait] of [
+      ['beside a stopped car', car(0, 0), true], ['near an approaching car', car(-5.5, 6), true],
+      ['opposite heading', car(5.5, 6, -1), true], ['clear of the rear', car(3.2, 6), false],
+      ['before a distant car', car(-14, 6), false], ['in another lane', { ...car(0, 6), z: 4 }, false],
+      ['no vehicle box yet', { x: 0, z: 1 }, false],
+    ]) {
+      people.cars = [vehicle];
+      const w = walker();
+      people.walk(w, 1 / 30, 5);
+      check(name, wait ? w.z === -.01 && w.v === 0 : w.z > 0);
+    }
+    const w = walker();
+    people.cars = [car(0, 3)];
+    for (let i = 0; i < 30; i++) people.walk(w, 1 / 30, 5);
+    check('wait at the kerb', w.z < 0);
+    people.cars = [car(4, 3)];
+    for (let i = 0; i < 30; i++) people.walk(w, 1 / 30, 5);
+    check('resume as the rear clears', w.z > .5);
+    people.cars = [car(0, 0)];
+    const z = w.z;
+    people.walk(w, 1 / 30, 5);
+    check('keep moving once in the road', w.z > z);
+
+    // The car clears with too little green left, or while the light is red.
+    for (const clear of [32.6, 38.6]) {
+      const waiting = { ...walker(), z: -.85, v: 0, over: 0 };
+      people.cars = [car(0, 0)];
+      for (let frame = 0; frame < 33 * 30; frame++) {
+        people.clock = 19.7 + frame / 30;
+        if (people.clock >= clear) people.cars = [];
+        people.walk(waiting, 1 / 30, 5);
+        if (waiting.z >= 0 || waiting.mode !== 'cross') break;
+      }
+      // The next crossing window starts at 34 + 16.4 seconds.
+      check(`wait for the next green when the car clears at ${clear}s`,
+        waiting.z >= 0 && people.clock > 50.4 && people.clock < 52);
+    }
+    return out;
+  }); },
   async traffic(p) { return p.evaluate(() => { LDN.A.traffic(1); const out = []; for (const [n, x, z] of [['Trafalgar Square', 28, 66], ['Bank', 2690, -620], ['Oxford Street', -600, -800], ['Aldwych', 780, -560]]) { BOT.street(x, z, 200); LDN.traffic.clear(); LDN.step(8); let red = 0, pass = 0, over = 0, checks = 0, tick = 0; const S = LDN.streets, was = new Map(); LDN.step(50, 1 / 30, () => { const t = LDN.clock; for (const v of LDN.traffic.v) { const L = S.len[v.e]; for (const [k, q] of (S.sig.get(v.e) || []).entries()) { const at = v.dir > 0 ? q.s : L - q.s, d = at - v.s - LDN.traffic.types[v.t].L / 2, id = k + ':' + v.e, o = was.get(v); if (o && o.id === id && o.d > 0 && d <= 0) { pass++; const st = LDN.light(q.g, t); if (st === 0 || st === 3) red++; } was.set(v, { id, d }); } } if (tick++ % 30 === 0) { const V = LDN.traffic.v; for (let i = 0; i < V.length; i++) for (let j = i + 1; j < V.length; j++) { checks++; const a = V[i], b = V[j]; if (Math.hypot(a.x - b.x, a.z - b.z) < 1.5) over++; } } }); out.push([`Red lights, ${n}`, red > Math.max(1, pass * .03) ? `${red} of ${pass} ran a red light` : '', `${pass} crossings, ${red} on red`]); out.push([`Cars overlapping, ${n}`, over > 6 ? `${over} overlaps` : '', `${over}`]); } return out; }); },
   // the bike runs into a car from the side, from both ends and at an angle: it must come off its lane, end up somewhere possible, and drive on
   /** London's real closures and road works (src/live.js): something to ride round and to fall beside, and gone without a trace once the street is open. */
